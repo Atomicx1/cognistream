@@ -1,0 +1,5 @@
+﻿polars
+clickhouse-connect
+fastapi
+uvicorn
+python-dotenv
