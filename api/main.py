@@ -95,3 +95,21 @@ def get_hourly_friction():
         .sort("start_hour")
     )
     return hourly.to_dicts()
+
+
+@app.get("/api/developers")
+def get_developer_summary():
+    df = load_metrics()
+    dev_summary = (
+        df.group_by(["developer_id", "team"])
+        .agg([
+            pl.len().alias("sessions"),
+            (pl.col("duration_minutes").sum() / 60.0).round(1).alias("coding_hours"),
+            pl.col("interruptions_count").sum().alias("total_interruptions"),
+            pl.col("ci_cd_interruptions").sum().alias("ci_cd_interruptions"),
+            pl.col("cognitive_loss_pct").mean().round(1).alias("avg_cognitive_loss_pct"),
+            (pl.col("is_deep_flow").mean() * 100.0).round(1).alias("deep_flow_pct"),
+        ])
+        .sort("avg_cognitive_loss_pct", descending=True)
+    )
+    return dev_summary.to_dicts()
