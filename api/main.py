@@ -113,3 +113,21 @@ def get_developer_summary():
         .sort("avg_cognitive_loss_pct", descending=True)
     )
     return dev_summary.to_dicts()
+
+
+@app.get("/api/repos")
+def get_repo_summary():
+    df = load_metrics()
+    repo_summary = (
+        df.group_by("repo")
+        .agg([
+            pl.len().alias("sessions"),
+            (pl.col("duration_minutes").sum() / 60.0).round(1).alias("coding_hours"),
+            pl.col("interruptions_count").sum().alias("total_interruptions"),
+            pl.col("ci_cd_interruptions").sum().alias("ci_cd_interruptions"),
+            pl.col("cognitive_loss_pct").mean().round(1).alias("avg_cognitive_loss_pct"),
+            (pl.col("is_deep_flow").mean() * 100.0).round(1).alias("deep_flow_pct"),
+        ])
+        .sort("avg_cognitive_loss_pct", descending=True)
+    )
+    return repo_summary.to_dicts()
